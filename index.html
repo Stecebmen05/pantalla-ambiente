@@ -118,6 +118,7 @@ a{color:#e9c46a}
   <div id="set">
     <h3 class="serif">Ajustes</h3>
     <div class="row"><label>Cambiar de obra cada</label><div class="seg" data-k="every"></div></div>
+    <div class="row"><label>Música navideña</label><div class="seg" data-k="music"></div></div>
     <div class="row"><label>Encuadre</label><div class="seg" data-k="fit"></div></div>
     <div class="row"><label>Temporada navideña</label><div class="seg" data-k="xmas"></div></div>
     <div class="row"><label>Ficha de la obra</label><div class="seg" data-k="label"></div></div>
@@ -187,7 +188,7 @@ var XMAS=[
  [93450,"Escena de invierno","Francisco de Goya","c. 1786"],
  [27163,"Cataratas del Niágara en invierno","Jasper Francis Cropsey","1868"]
 ];
-var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],fit:[["fill","Pantalla completa"],["frame","Obra entera"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
+var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],fit:[["fill","Pantalla completa"],["frame","Obra entera"]],music:[["on","Sí"],["off","No"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
 var QUICK=["La cena está lista","¡Feliz Navidad!","Ya voy para casa","Te quiero","¡Buenos días!"];
 var DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 var MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -202,7 +203,7 @@ function hasCls(el,c){return (" "+el.className+" ").indexOf(" "+c+" ")>-1}
 function src(id){return "art/"+id+".jpg"}
 function topic(code){return "pantalla-amb-"+String(code).toLowerCase()+"-v1"}
 
-var cfg={fit:get("fit","fill"),every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
+var cfg={music:get("music","on"),fit:get("fit","fill"),every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
 function isXmas(){return cfg.xmas==="on"||(cfg.xmas==="auto"&&new Date().getMonth()===11)}
 
 /* pairing code */
@@ -261,7 +262,7 @@ var tv=$("#tv"),idle=0;
 function wake(){cls(tv,"awake",true);clearTimeout(idle);idle=setTimeout(function(){if(!hasCls($("#set"),"open"))cls(tv,"awake",false)},6000)}
 tv.addEventListener("mousemove",wake);
 function full(){var el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;try{if(f){var p=f.call(el);if(p&&p.catch)p.catch(function(){})}}catch(e){}}
-function begin(){cls($("#start"),"gone",true);full();wake()}
+function begin(){cls($("#start"),"gone",true);audio();full();wake();music()}
 $("#bStart").onclick=begin;$("#bFull").onclick=full;
 $("#bNext").onclick=function(){show(1)};$("#bPrev").onclick=function(){show(-1)};
 $("#bSet").onclick=function(){var s=$("#set");cls(s,"open",!hasCls(s,"open"));wake();if(hasCls(s,"open")){var b=s.querySelector("button");if(b)b.focus()}};
@@ -285,12 +286,36 @@ function renderSet(){var segs=$$(".seg");for(var s=0;s<segs.length;s++){var k=se
   for(var o=0;o<OPTS[k].length;o++){var v=OPTS[k][o][0];h+='<button type="button" data-v="'+v+'" class="'+(String(cfg[k])===String(v)?"sel":"")+'">'+OPTS[k][o][1]+'</button>'}segs[s].innerHTML=h}}
 $("#set").addEventListener("click",function(e){var b=e.target;if(b.tagName!=="BUTTON")return;var k=b.parentNode.getAttribute("data-k"),v=b.getAttribute("data-v");
   if(k==="every"||k==="hold")v=+v;cfg[k]=v;put(k,v);renderSet();var nb=$('.seg[data-k="'+k+'"] button[data-v="'+v+'"]');if(nb)nb.focus();
-  if(k==="xmas"){build();show(1)}if(k==="every")show(0);if(k==="label"||k==="fit")applyLabel()});
+  if(k==="xmas"){build();show(1)}if(k==="every")show(0);if(k==="label"||k==="fit")applyLabel();if(k==="music"||k==="xmas"){audio();music()}});
 function applyLabel(){cls($("#label"),"hide",cfg.label==="off");cls(document.body,"fill",cfg.fit==="fill")}
+
+
+/* music (public-domain carols, synthesized music box) */
+var SONGS=[
+ {n:"Noche de paz",bpm:84,s:"G4 1.5 A4 .5 G4 1 E4 3 G4 1.5 A4 .5 G4 1 E4 3 D5 2 D5 1 B4 3 C5 2 C5 1 G4 3 A4 2 A4 1 C5 1.5 B4 .5 A4 1 G4 1.5 A4 .5 G4 1 E4 3 A4 2 A4 1 C5 1.5 B4 .5 A4 1 G4 1.5 A4 .5 G4 1 E4 3 D5 2 D5 1 F5 1.5 D5 .5 B4 1 C5 3 E5 3 C5 1 G4 1 E4 1 G4 1.5 F4 .5 D4 1 C4 6"},
+ {n:"Cascabel",bpm:132,s:"E5 1 E5 1 E5 2 E5 1 E5 1 E5 2 E5 1 G5 1 C5 1.5 D5 .5 E5 4 F5 1 F5 1 F5 1.5 F5 .5 F5 1 E5 1 E5 1 E5 .5 E5 .5 E5 1 D5 1 D5 1 E5 1 D5 2 G5 2 E5 1 E5 1 E5 2 E5 1 E5 1 E5 2 E5 1 G5 1 C5 1.5 D5 .5 E5 4 F5 1 F5 1 F5 1.5 F5 .5 F5 1 E5 1 E5 1 E5 .5 E5 .5 G5 1 G5 1 F5 1 D5 1 C5 4"},
+ {n:"Les deseamos una feliz Navidad",bpm:120,s:"C5 1 F5 1 F5 .5 G5 .5 F5 .5 E5 .5 D5 1 D5 1 D5 1 G5 1 G5 .5 A5 .5 G5 .5 F5 .5 E5 1 C5 1 C5 1 A5 1 A5 .5 A#5 .5 A5 .5 G5 .5 F5 1 D5 1 C5 .5 C5 .5 D5 1 G5 1 E5 1 F5 3"},
+ {n:"Adornad los salones",bpm:120,s:"G5 1.5 F5 .5 E5 1 D5 1 C5 1 D5 1 E5 1 C5 1 D5 .5 E5 .5 F5 .5 D5 .5 E5 1.5 D5 .5 C5 1 B4 1 C5 2 G5 1.5 F5 .5 E5 1 D5 1 C5 1 D5 1 E5 1 C5 1 D5 .5 E5 .5 F5 .5 D5 .5 E5 1.5 D5 .5 C5 1 B4 1 C5 2 D5 1.5 E5 .5 F5 1 D5 1 E5 1.5 F5 .5 G5 1 D5 1 E5 .5 F#5 .5 G5 1 A5 .5 B5 .5 C6 1 B5 1 A5 1 G5 2 G5 1.5 F5 .5 E5 1 D5 1 C5 1 D5 1 E5 1 C5 1 A5 .5 A5 .5 A5 .5 A5 .5 G5 1.5 F5 .5 E5 1 D5 1 C5 2"}
+];
+var AC=window.AudioContext||window.webkitAudioContext,ac=null,master=null,songI=Math.floor(Math.random()*SONGS.length),playing=false,musicT=0;
+function freq(n){var m=/^([A-G])(#?)(\d)$/.exec(n),k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0);return 440*Math.pow(2,(k+12*(+m[3]+1)-69)/12)}
+function audio(){if(!AC)return null;if(!ac){try{ac=new AC();master=ac.createGain();master.gain.value=.16;
+  var dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=.23;fb.gain.value=.32;wet.gain.value=.35;
+  master.connect(ac.destination);master.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(ac.destination)}catch(e){ac=null;return null}}
+  if(ac.resume&&ac.state==="suspended")ac.resume();return ac}
+function bell(f,t,len,vol){var parts=[[1,1],[2,.35],[3,.12],[4.2,.06]];for(var i=0;i<parts.length;i++){var o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f*parts[i][0];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*parts[i][1],t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+Math.max(.6,len*1.6)/(1+i*.6));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+3)}}
+function playSong(){clearTimeout(musicT);if(!playing||!ac)return;var sg=SONGS[songI%SONGS.length],tok=sg.s.split(" "),b=60/sg.bpm,t=ac.currentTime+.3;
+  for(var i=0;i+1<tok.length;i+=2){var d=+tok[i+1]*b;bell(freq(tok[i]),t,d,.9);t+=d}
+  songI++;musicT=setTimeout(playSong,(t-ac.currentTime+5)*1000)}
+function music(){var want=cfg.music==="on"&&isXmas()&&hasCls($("#start"),"gone");if(want&&!playing){if(!audio())return;playing=true;playSong()}
+  else if(!want&&playing){playing=false;clearTimeout(musicT);if(ac&&ac.suspend)ac.suspend().then(function(){ac.resume()})}}
+function chime(){if(!audio())return;var t=ac.currentTime+.05;bell(freq("E6"),t,.5,.8);bell(freq("G6"),t+.18,.5,.8);bell(freq("C7"),t+.36,1,.9)}
 
 /* messages */
 var msgT=0,noteT=0,lastId=get("lastMsg","");
-function display(text,from){
+function display(text,from){chime();
   var f=from?"De "+from:"Mensaje",els=[$("#msg"),$("#note")];
   for(var i=0;i<2;i++){els[i].querySelector(".from").textContent=f;els[i].querySelector(".txt").textContent=text}
   cls($("#note"),"show",false);cls($("#msg"),"show",true);clearTimeout(msgT);clearTimeout(noteT);
