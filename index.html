@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pantalla ambiente</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#000;color:#f3efe7;font:16px/1.5 Jost,Arial,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+:focus{outline:3px solid #e9c46a;outline-offset:3px}
+
+#tv{position:fixed;top:0;left:0;right:0;bottom:0;background:#000}
+.layer{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;-webkit-transition:opacity 2.4s;transition:opacity 2.4s}
+.layer.on{opacity:1}
+.back{position:absolute;top:-6%;left:-6%;right:-6%;bottom:-6%;background-size:cover;background-position:center;-webkit-filter:blur(36px) brightness(.4);filter:blur(36px) brightness(.4)}
+.layer img{position:absolute;top:4%;left:4%;width:92%;height:92%;object-fit:contain}
+.layer.on img{-webkit-animation:drift 90s ease-in-out infinite alternate;animation:drift 90s ease-in-out infinite alternate}
+@-webkit-keyframes drift{from{-webkit-transform:scale(1)}to{-webkit-transform:scale(1.045)}}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
+#shade{position:absolute;left:0;right:0;bottom:0;height:34%;background:-webkit-linear-gradient(bottom,rgba(0,0,0,.65),rgba(0,0,0,0));background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,0))}
+
+#hud{position:absolute;left:4%;right:4%;bottom:5%;-webkit-transition:-webkit-transform 3s;transition:transform 3s}
+#clockbox{float:left}
+#clock{font-size:9vw;font-variant-numeric:lining-nums;-webkit-font-feature-settings:"lnum";font-feature-settings:"lnum";line-height:.9;font-weight:500}
+#date{font-size:1.6vw;color:rgba(243,239,231,.72);margin-top:1vh}
+#xmas{font-size:2vw;font-style:italic;color:#e9c46a;margin-top:.5vh;display:none}
+#label{float:right;max-width:34%;text-align:right;background:rgba(10,10,12,.6);padding:1.4vh 1.4vw;border-radius:6px;-webkit-transition:opacity 1s;transition:opacity 1s}
+#label.hide{opacity:0}
+#label b{display:block;font-weight:600;font-style:italic;font-size:1.8vw;line-height:1.15}
+#label span{display:block;color:rgba(243,239,231,.72);font-size:1.1vw;margin-top:.4vh}
+#label small{display:block;color:rgba(243,239,231,.55);font-size:.85vw;margin-top:.4vh}
+
+#msg{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;-webkit-transition:opacity 1.2s;transition:opacity 1.2s}
+#msg.show{opacity:1}
+#msg .card{position:absolute;top:50%;left:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);width:76%;text-align:center;padding:5vh 4vw;background:rgba(10,10,12,.82);border:1px solid rgba(233,196,106,.4);border-radius:10px}
+#msg .from{font-size:1.4vw;color:#e9c46a}
+#msg .txt{font-size:5vw;line-height:1.1;margin-top:1.5vh;white-space:pre-wrap;word-wrap:break-word}
+#note{position:absolute;top:4%;right:4%;max-width:36%;background:rgba(10,10,12,.7);border-left:3px solid #e9c46a;padding:1.2vh 1.2vw;border-radius:6px;opacity:0;-webkit-transition:opacity 1.2s;transition:opacity 1.2s}
+#note.show{opacity:1}
+#note .from{font-size:.95vw;color:#e9c46a}
+#note .txt{font-size:1.9vw;line-height:1.15;white-space:pre-wrap;word-wrap:break-word}
+
+#snow{position:absolute;top:0;left:0;width:100%;height:100%;display:none}
+#lights{position:absolute;top:0;left:0;right:0;height:9%;display:none}
+.xm #lights,.xm #snow{display:block}
+#lights i{position:absolute;width:1.1vh;height:1.7vh;border-radius:50%;-webkit-animation:tw 3.2s ease-in-out infinite;animation:tw 3.2s ease-in-out infinite}
+@-webkit-keyframes tw{50%{opacity:.35}}@keyframes tw{50%{opacity:.35}}
+
+#bar{position:absolute;top:3%;left:4%;opacity:0;-webkit-transition:opacity .4s;transition:opacity .4s}
+#tv.awake #bar{opacity:1}
+#bar button{background:rgba(10,10,12,.7);border:1px solid rgba(255,255,255,.25);border-radius:999px;height:48px;padding:0 20px;margin-right:10px;font-size:18px;cursor:pointer}
+#bar button:focus{border-color:#e9c46a;background:#e9c46a;color:#1b1607}
+#code{position:absolute;top:3%;right:4%;background:rgba(10,10,12,.7);border-radius:8px;padding:10px 16px;font-size:18px;opacity:0;-webkit-transition:opacity .4s;transition:opacity .4s}
+#tv.awake #code{opacity:1}
+#code b{color:#e9c46a;letter-spacing:.15em;font-size:26px}
+
+#start{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);text-align:center;padding-top:36vh}
+#start.gone{display:none}
+#start button{background:#e9c46a;color:#1b1607;border:0;border-radius:999px;padding:18px 40px;font-size:28px;font-weight:500;cursor:pointer}
+#start p{color:rgba(243,239,231,.8);font-size:20px}
+#start p b{color:#e9c46a;letter-spacing:.15em}
+
+#set{position:absolute;top:12%;left:4%;width:460px;max-width:92%;background:rgba(16,16,18,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:20px;display:none}
+#set.open{display:block}
+#set h3{margin:0 0 10px;font-size:30px;font-weight:600}
+.row{margin-bottom:14px}
+.row label{display:block;color:rgba(243,239,231,.7);font-size:15px;margin-bottom:6px}
+.seg button{height:46px;padding:0 14px;margin:0 6px 6px 0;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);cursor:pointer;font-size:16px}
+.seg button.sel{background:#e9c46a;color:#1b1607;border-color:#e9c46a}
+
+/* phone */
+#send{display:none;position:fixed;top:0;left:0;right:0;bottom:0;overflow:auto;background:#121214;-webkit-overflow-scrolling:touch}
+body.sending #send{display:block}
+body.sending #tv{display:none}
+.wrap{max-width:640px;margin:0 auto;padding:24px 18px 60px}
+#send h1{font-weight:600;font-size:42px;line-height:1.05;margin:0}
+.sub{color:rgba(243,239,231,.7);margin:6px 0 20px}
+.preview{position:relative;border-radius:10px;overflow:hidden;padding-top:56.25%;background:#000 center/cover;margin-bottom:22px}
+.preview .pv{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:6%;background:rgba(0,0,0,.42)}
+.preview .pv div{background:rgba(10,10,12,.75);border:1px solid rgba(233,196,106,.4);border-radius:8px;padding:4% 6%;text-align:center;max-width:90%}
+.preview small{color:#e9c46a;display:block;font-size:12px}
+.preview strong{font-weight:500;font-size:26px;line-height:1.1;display:block;white-space:pre-wrap;word-wrap:break-word}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:14px;color:rgba(243,239,231,.7);margin-bottom:6px}
+textarea,input[type=text]{width:100%;font-size:17px;padding:12px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#1c1c20}
+textarea{min-height:110px;resize:vertical}
+#pcode{text-transform:uppercase;letter-spacing:.2em}
+.chips button{height:44px;padding:0 14px;margin:0 8px 8px 0;border-radius:999px;background:#1c1c20;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.go{width:100%;height:54px;border:0;border-radius:10px;background:#e9c46a;color:#1b1607;font-weight:500;font-size:18px;cursor:pointer;margin-top:4px}
+.ghost{width:100%;height:48px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,.25);cursor:pointer;margin-top:10px}
+#status{min-height:26px;color:#e9c46a;margin-top:10px}
+.small{color:rgba(243,239,231,.6);font-size:14px}
+a{color:#e9c46a}
+</style>
+</head>
+<body>
+
+<div id="tv">
+  <div id="frames"></div>
+  <canvas id="snow"></canvas>
+  <div id="lights"></div>
+  <div id="shade"></div>
+  <div id="hud">
+    <div id="clockbox"><div id="clock" class="serif">--:--</div><div id="date"></div><div id="xmas" class="serif"></div></div>
+    <div id="label"><b class="serif"></b><span></span><small>Art Institute of Chicago · dominio público</small></div>
+  </div>
+  <div id="note"><div class="from"></div><div class="txt serif"></div></div>
+  <div id="msg"><div class="card"><div class="from"></div><div class="txt serif"></div></div></div>
+  <div id="bar">
+    <button id="bPrev" type="button">‹ Anterior</button><button id="bNext" type="button">Siguiente ›</button><button id="bFull" type="button">Pantalla completa</button><button id="bSet" type="button">Ajustes</button>
+  </div>
+  <div id="code">Código para mensajes: <b class="cv"></b></div>
+  <div id="set">
+    <h3 class="serif">Ajustes</h3>
+    <div class="row"><label>Cambiar de obra cada</label><div class="seg" data-k="every"></div></div>
+    <div class="row"><label>Temporada navideña</label><div class="seg" data-k="xmas"></div></div>
+    <div class="row"><label>Ficha de la obra</label><div class="seg" data-k="label"></div></div>
+    <div class="row"><label>Mensaje grande durante</label><div class="seg" data-k="hold"></div></div>
+  </div>
+  <div id="start"><button id="bStart" type="button">Comenzar</button><p>Pulsa OK en el control</p><p>Código para mensajes: <b class="cv"></b></p></div>
+</div>
+
+<div id="send">
+  <div class="wrap">
+    <h1 class="serif">Mensaje a la TV</h1>
+    <p class="sub">Lo que escribas aparece en el televisor en unos segundos.</p>
+    <div class="preview" id="pvBg"><div class="pv"><div><small id="pvFrom">Mensaje</small><strong id="pvTxt" class="serif">Escribe tu mensaje</strong></div></div></div>
+    <form id="f">
+      <div class="field"><label for="pcode">Código de la TV (sale en la pantalla)</label><input id="pcode" type="text" maxlength="6" autocomplete="off" placeholder="ABC123"></div>
+      <div class="field"><label for="t">Mensaje</label><textarea id="t" maxlength="240" placeholder="La cena está lista"></textarea></div>
+      <div class="chips" id="quick"></div>
+      <div class="field"><label for="n">Firma (opcional)</label><input id="n" type="text" maxlength="40" placeholder="Tu nombre"></div>
+      <button class="go" id="go" type="submit">Enviar a la TV</button>
+      <button class="ghost" id="clr" type="button">Quitar el mensaje de la TV</button>
+      <div id="status"></div>
+    </form>
+    <p class="small">Sin anuncios ni cuentas. Los mensajes viajan por ntfy.sh y solo los ve la TV que tiene tu código.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+var ART=[
+ [27992,"Una tarde de domingo en la isla de La Grande Jatte","Georges Seurat","1884–86"],
+ [28560,"El dormitorio","Vincent van Gogh","1889"],
+ [16568,"Nenúfares","Claude Monet","1906"],
+ [20684,"Calle de París, día lluvioso","Gustave Caillebotte","1877"],
+ [64818,"Almiares (final del verano)","Claude Monet","1890–91"],
+ [56905,"Nocturno: azul y oro, Southampton","James McNeill Whistler","1872"],
+ [16571,"Llegada del tren de Normandía, Saint-Lazare","Claude Monet","1877"],
+ [111436,"La cesta de manzanas","Paul Cézanne","c. 1893"],
+ [90048,"Vista lejana de las cataratas del Niágara","Thomas Cole","1830"],
+ [14598,"La playa de Sainte-Adresse","Claude Monet","1867"],
+ [25865,"La red de arenques","Winslow Homer","1885"],
+ [16487,"La bahía de Marsella vista desde L'Estaque","Paul Cézanne","c. 1885"],
+ [869,"El molino de agua del gran tejado rojo","Meindert Hobbema","c. 1665"],
+ [4796,"Barcas de pesca con vendedores regateando","J. M. W. Turner","1837–38"],
+ [28849,"Un parque de la ciudad","William Merritt Chase","c. 1887"],
+ [64724,"El hogar de la garza","George Inness","1893"],
+ [76571,"Vista del Cotopaxi","Frederic Edwin Church","1857"],
+ [100829,"Magnolias sobre terciopelo azul","Martin Johnson Heade","1885–95"],
+ [144969,"Interior de la Casa de las Palmas, Pfaueninsel","Carl Blechen","1834"],
+ [8991,"Improvisación n.º 30 (Cañones)","Vasili Kandinski","1913"],
+ [127644,"Arces de otoño con tiras de poemas","Tosa Mitsuoki","c. 1675"],
+ [14655,"Dos hermanas (en la terraza)","Pierre-Auguste Renoir","1881"],
+ [94841,"El canto de la alondra","Jules Breton","1884"],
+ [109926,"Paisaje: ventana sobre el bosque","Édouard Vuillard","1899"]
+];
+var XMAS=[
+ [109780,"Amor al invierno","George Bellows","1914"],
+ [45838,"Nieve en Louveciennes","Camille Pissarro","c. 1870"],
+ [184371,"La Natividad","Fra Bartolommeo","1504–07"],
+ [72801,"Atrapado en el hielo","John Henry Twachtman","c. 1889"],
+ [16560,"Almiar (efecto de nieve, día nublado)","Claude Monet","1890–91"],
+ [86998,"Sandvika, Noruega","Claude Monet","1895"],
+ [111441,"La adoración de los Reyes Magos","Taller de Cornelis Engebrechtsz.","1515–25"],
+ [20530,"Madriguera en Pontoise, nieve","Camille Pissarro","1879"],
+ [81545,"Almiares (atardecer, efecto de nieve)","Claude Monet","1890–91"],
+ [62393,"Campo nevado, mañana, Roxbury","John La Farge","1864"],
+ [16205,"La Natividad","Perugino","1500–05"],
+ [93450,"Escena de invierno","Francisco de Goya","c. 1786"],
+ [27163,"Cataratas del Niágara en invierno","Jasper Francis Cropsey","1868"]
+];
+var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
+var QUICK=["La cena está lista","¡Feliz Navidad!","Ya voy para casa","Te quiero","¡Buenos días!"];
+var DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+var MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var NTFY="https://ntfy.sh";
+
+function $(s){return document.querySelector(s)}
+function $$(s){return document.querySelectorAll(s)}
+function get(k,d){try{var v=localStorage.getItem("amb."+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function put(k,v){try{localStorage.setItem("amb."+k,JSON.stringify(v))}catch(e){}}
+function cls(el,c,on){var has=(" "+el.className+" ").indexOf(" "+c+" ")>-1;if(on&&!has)el.className=(el.className+" "+c).replace(/^\s+/,"");if(!on&&has)el.className=(" "+el.className+" ").replace(" "+c+" "," ").replace(/^\s+|\s+$/g,"")}
+function hasCls(el,c){return (" "+el.className+" ").indexOf(" "+c+" ")>-1}
+function src(id){return "art/"+id+".jpg"}
+function topic(code){return "pantalla-amb-"+String(code).toLowerCase()+"-v1"}
+
+var cfg={every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
+function isXmas(){return cfg.xmas==="on"||(cfg.xmas==="auto"&&new Date().getMonth()===11)}
+
+/* pairing code */
+var code=get("code",null);
+if(!code){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";code="";for(var i=0;i<6;i++)code+=A.charAt(Math.floor(Math.random()*A.length));put("code",code)}
+var cvs=$$(".cv");for(var ci=0;ci<cvs.length;ci++)cvs[ci].textContent=code;
+
+var sending=location.hash==="#enviar";
+if(sending){document.body.className="sending";setupSender();return}
+
+/* gallery */
+var frames=$("#frames"),layers=[],cur=0,list=[],pos=0,timer=null,shownX=null;
+for(var l=0;l<2;l++){var d=document.createElement("div");d.className="layer";d.innerHTML='<div class="back"></div><img alt="">';frames.appendChild(d);layers.push(d)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function build(){var x=isXmas();shownX=x;list=x?shuffle(XMAS).concat(shuffle(ART).slice(0,4)):shuffle(ART);pos=-1;cls(document.body,"xm",x);startSnow(x);xmasLine()}
+function show(step){
+  if(shownX!==isXmas())build();
+  pos=(pos+step+list.length)%list.length;
+  var a=list[pos],next=layers[cur^1],img=next.getElementsByTagName("img")[0],done=false;
+  function go(){if(done)return;done=true;next.firstChild.style.backgroundImage="url("+src(a[0])+")";
+    cls(layers[cur],"on",false);cls(next,"on",true);cur^=1;
+    $("#label b").textContent=a[1];$("#label span").textContent=a[2]+" · "+a[3];
+    var p=new Image();p.src=src(list[(pos+1)%list.length][0])}
+  img.onload=go;img.onerror=go;img.src=src(a[0]);setTimeout(go,8000);
+  clearTimeout(timer);timer=setTimeout(function(){show(1)},cfg.every*1000);
+}
+
+/* clock */
+function two(n){return (n<10?"0":"")+n}
+var tick=0;
+function clock(){var d=new Date();$("#clock").textContent=two(d.getHours())+":"+two(d.getMinutes());
+  var s=DAYS[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()];$("#date").textContent=s.charAt(0).toUpperCase()+s.slice(1);
+  tick++;if(tick%60===0){var x=(Math.random()*2-1)*1.2,y=(Math.random()*2-1);var tr="translate("+x+"vw,"+y+"vh)";$("#hud").style.webkitTransform=tr;$("#hud").style.transform=tr;xmasLine();if(shownX!==isXmas()){build();show(1)}}}
+function xmasLine(){var el=$("#xmas");if(!isXmas()){el.style.display="none";return}
+  var d=new Date(),today=new Date(d.getFullYear(),d.getMonth(),d.getDate()),nb=new Date(d.getFullYear(),11,24),days=Math.round((nb-today)/864e5),t;
+  if(days>1&&d.getMonth()===11)t="Faltan "+days+" días para Nochebuena";else if(days===1)t="Mañana es Nochebuena";else if(days===0)t="Feliz Nochebuena";else if(d.getMonth()===11&&d.getDate()===25)t="Feliz Navidad";else if(d.getMonth()===11&&d.getDate()===31)t="Feliz Nochevieja";else t="Felices fiestas";
+  el.textContent=t;el.style.display="block"}
+
+/* snow + lights */
+var cv=$("#snow"),cx=cv.getContext?cv.getContext("2d"):null,flakes=[],snowOn=false;
+var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){return setTimeout(f,33)};
+function size(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+window.addEventListener("resize",size);
+function startSnow(on){var was=snowOn;snowOn=on&&!!cx;if(!snowOn||was)return;size();flakes=[];
+  for(var i=0;i<100;i++)flakes.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:.8+Math.random()*2.6,s:.25+Math.random()*.8,w:Math.random()*6});
+  (function step(){if(!snowOn){cx.clearRect(0,0,cv.width,cv.height);return}cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(255,255,255,.75)";
+    for(var i=0;i<flakes.length;i++){var f=flakes[i];f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.35;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+    raf(step)})()}
+(function(){var cols=["#e63946","#e9c46a","#2a9d8f","#f4a261","#f1faee"],n=28,h="";
+ for(var i=0;i<n;i++){var x=(i+.5)/n*100,ph=((i+.5)/n*14)%1,y=(1+10*ph*(1-ph))*0.9,c=cols[i%5];
+  h+='<i style="left:'+x+'%;top:'+y+'vh;background:'+c+';box-shadow:0 0 1.6vh '+c+';animation-delay:'+(i%5)*.6+'s;-webkit-animation-delay:'+(i%5)*.6+'s"></i>'}
+ $("#lights").innerHTML=h})();
+
+/* controls */
+var tv=$("#tv"),idle=0;
+function wake(){cls(tv,"awake",true);clearTimeout(idle);idle=setTimeout(function(){if(!hasCls($("#set"),"open"))cls(tv,"awake",false)},6000)}
+tv.addEventListener("mousemove",wake);
+function full(){var el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;try{if(f){var p=f.call(el);if(p&&p.catch)p.catch(function(){})}}catch(e){}}
+function begin(){cls($("#start"),"gone",true);full();wake()}
+$("#bStart").onclick=begin;$("#bFull").onclick=full;
+$("#bNext").onclick=function(){show(1)};$("#bPrev").onclick=function(){show(-1)};
+$("#bSet").onclick=function(){var s=$("#set");cls(s,"open",!hasCls(s,"open"));wake();if(hasCls(s,"open")){var b=s.querySelector("button");if(b)b.focus()}};
+document.addEventListener("keydown",function(e){var k=e.key||"",kc=e.keyCode;
+  if(!hasCls($("#start"),"gone")){if(kc===13||k==="Enter"){begin();e.preventDefault()}return}
+  var a=document.activeElement,onBtn=a&&a.tagName==="BUTTON";
+  if(!hasCls(tv,"awake")&&(kc===39||kc===37)){show(kc===39?1:-1);wake();e.preventDefault();return}
+  if(kc===13&&!onBtn){wake();var b=$("#bNext");b.focus();e.preventDefault();return}
+  if(kc===27||kc===8||kc===461||kc===10009){cls($("#set"),"open",false);e.preventDefault()}
+  wake();
+  if(hasCls(tv,"awake")&&(kc>=37&&kc<=40)){moveFocus(kc);e.preventDefault()}});
+function moveFocus(kc){var all=[].slice.call($$("#bar button"));if(hasCls($("#set"),"open"))all=all.concat([].slice.call($$("#set button")));
+  var a=document.activeElement,i=all.indexOf(a);if(i<0){all[1].focus();return}
+  var r=a.getBoundingClientRect(),best=null,bd=1e9;
+  for(var j=0;j<all.length;j++){if(j===i)continue;var q=all[j].getBoundingClientRect(),dx=(q.left+q.width/2)-(r.left+r.width/2),dy=(q.top+q.height/2)-(r.top+r.height/2),ok=kc===39?dx>5:kc===37?dx<-5:kc===40?dy>5:dy<-5;
+   if(!ok)continue;var dist=(kc===37||kc===39)?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*.5;if(dist<bd){bd=dist;best=all[j]}}
+  if(best)best.focus()}
+
+/* settings */
+function renderSet(){var segs=$$(".seg");for(var s=0;s<segs.length;s++){var k=segs[s].getAttribute("data-k"),h="";
+  for(var o=0;o<OPTS[k].length;o++){var v=OPTS[k][o][0];h+='<button type="button" data-v="'+v+'" class="'+(String(cfg[k])===String(v)?"sel":"")+'">'+OPTS[k][o][1]+'</button>'}segs[s].innerHTML=h}}
+$("#set").addEventListener("click",function(e){var b=e.target;if(b.tagName!=="BUTTON")return;var k=b.parentNode.getAttribute("data-k"),v=b.getAttribute("data-v");
+  if(k==="every"||k==="hold")v=+v;cfg[k]=v;put(k,v);renderSet();var nb=$('.seg[data-k="'+k+'"] button[data-v="'+v+'"]');if(nb)nb.focus();
+  if(k==="xmas"){build();show(1)}if(k==="every")show(0);if(k==="label")applyLabel()});
+function applyLabel(){cls($("#label"),"hide",cfg.label==="off")}
+
+/* messages */
+var msgT=0,noteT=0,lastId=get("lastMsg","");
+function display(text,from){
+  var f=from?"De "+from:"Mensaje",els=[$("#msg"),$("#note")];
+  for(var i=0;i<2;i++){els[i].querySelector(".from").textContent=f;els[i].querySelector(".txt").textContent=text}
+  cls($("#note"),"show",false);cls($("#msg"),"show",true);clearTimeout(msgT);clearTimeout(noteT);
+  msgT=setTimeout(function(){cls($("#msg"),"show",false);cls($("#note"),"show",true);noteT=setTimeout(function(){cls($("#note"),"show",false)},3*3600e3)},cfg.hold*1000)}
+function clearMsg(){clearTimeout(msgT);clearTimeout(noteT);cls($("#msg"),"show",false);cls($("#note"),"show",false)}
+function handle(m,live){if(!m||m.event!=="message"||m.id===lastId)return;lastId=m.id;put("lastMsg",m.id);
+  if(m.message==="__borrar__"){clearMsg();return}
+  if(live||(Date.now()/1000-m.time)<3*3600)display(m.message,m.title||"")}
+function xhr(url,cb){try{var r=new XMLHttpRequest();r.open("GET",url,true);r.onreadystatechange=function(){if(r.readyState===4)cb(r.status===200?r.responseText:null)};r.send()}catch(e){cb(null)}}
+var since="3h",es=null,first=true;
+function poll(){xhr(NTFY+"/"+topic(code)+"/json?poll=1&since="+encodeURIComponent(since),function(t){if(!t)return;var lines=t.split("\n"),last=null;
+  for(var i=0;i<lines.length;i++){if(!lines[i])continue;try{var m=JSON.parse(lines[i]);if(m.event==="message"){last=m;since=m.id}}catch(e){}}
+  if(last)handle(last,!first);first=false})}
+function listen(){
+  poll();
+  if(window.EventSource){try{es=new EventSource(NTFY+"/"+topic(code)+"/sse");es.onmessage=function(e){try{var m=JSON.parse(e.data);since=m.id;handle(m,true)}catch(x){}}}catch(e){es=null}}
+  setInterval(poll,es?60000:15000)}
+
+renderSet();applyLabel();build();show(1);clock();setInterval(clock,1000);listen();
+
+/* sender */
+function setupSender(){
+  $("#pvBg").style.backgroundImage="url("+src((isXmas()?XMAS:ART)[0][0])+")";
+  var h="";for(var i=0;i<QUICK.length;i++)h+='<button type="button">'+QUICK[i]+'</button>';$("#quick").innerHTML=h;
+  $("#quick").addEventListener("click",function(e){if(e.target.tagName!=="BUTTON")return;$("#t").value=e.target.textContent;pv()});
+  $("#n").value=get("firma","");$("#pcode").value=get("sendCode","");
+  function pv(){$("#pvTxt").textContent=$("#t").value.replace(/^\s+|\s+$/g,"")||"Escribe tu mensaje";var n=$("#n").value.replace(/^\s+|\s+$/g,"");$("#pvFrom").textContent=n?"De "+n:"Mensaje"}
+  $("#t").addEventListener("input",pv);$("#n").addEventListener("input",pv);pv();
+  function pub(message,title,ok){var c=$("#pcode").value.replace(/\s/g,"").toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(c)){$("#status").textContent="Escribe el código de 6 letras que sale en la TV.";return}
+    put("sendCode",c);$("#status").textContent="Enviando…";
+    var r=new XMLHttpRequest();r.open("POST",NTFY+"/",true);r.setRequestHeader("Content-Type","application/json");
+    r.onreadystatechange=function(){if(r.readyState!==4)return;$("#status").textContent=r.status===200?ok:"No se pudo enviar. Revisa tu conexión e inténtalo otra vez."};
+    var body={topic:topic(c),message:message};if(title)body.title=title;r.send(JSON.stringify(body))}
+  $("#f").addEventListener("submit",function(e){e.preventDefault();var t=$("#t").value.replace(/^\s+|\s+$/g,"");if(!t){$("#status").textContent="Escribe un mensaje.";return}
+    var n=$("#n").value.replace(/^\s+|\s+$/g,"");put("firma",n);pub(t,n,"Enviado. Ya está en la TV.");$("#t").value="";pv()});
+  $("#clr").onclick=function(){pub("__borrar__","","Mensaje quitado de la TV.")};
+}
+})();
+</script>
+</body>
+</html>
