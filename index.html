@@ -18,7 +18,9 @@ button,input,textarea{font:inherit;color:inherit}
 .layer.on{opacity:1}
 .back{position:absolute;top:-6%;left:-6%;right:-6%;bottom:-6%;background-size:cover;background-position:center;-webkit-filter:blur(36px) brightness(.4);filter:blur(36px) brightness(.4)}
 .layer img{position:absolute;top:4%;left:4%;width:92%;height:92%;object-fit:contain}
-.fill .layer img{top:0;left:0;width:100%;height:100%;object-fit:cover}
+.fill .layer img{visibility:hidden}
+.fill .back{top:0;left:0;right:0;bottom:0;-webkit-filter:none;filter:none}
+.fill .layer.on .back{-webkit-animation:drift 90s ease-in-out infinite alternate;animation:drift 90s ease-in-out infinite alternate}
 .layer.on img{-webkit-animation:drift 90s ease-in-out infinite alternate;animation:drift 90s ease-in-out infinite alternate}
 @-webkit-keyframes drift{from{-webkit-transform:scale(1)}to{-webkit-transform:scale(1.045)}}
 @keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
@@ -65,6 +67,9 @@ button,input,textarea{font:inherit;color:inherit}
 #start p{color:rgba(243,239,231,.8);font-size:20px}
 #start p b{color:#e9c46a;letter-spacing:.15em}
 
+#yt{position:absolute;left:50%;bottom:3%;margin-left:-128px;width:256px;height:144px;border-radius:8px;overflow:hidden;display:none;opacity:.85}
+#yt.on{display:block}
+#yt iframe{width:100%;height:100%;border:0}
 #set{position:absolute;top:12%;left:4%;width:460px;max-width:92%;background:rgba(16,16,18,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:20px;display:none}
 #set.open{display:block}
 #set h3{margin:0 0 10px;font-size:30px;font-weight:600}
@@ -114,6 +119,7 @@ a{color:#e9c46a}
   <div id="bar">
     <button id="bPrev" type="button">‹ Anterior</button><button id="bNext" type="button">Siguiente ›</button><button id="bFull" type="button">Pantalla completa</button><button id="bSet" type="button">Ajustes</button>
   </div>
+  <div id="yt"></div>
   <div id="code">Código para mensajes: <b class="cv"></b></div>
   <div id="set">
     <h3 class="serif">Ajustes</h3>
@@ -139,6 +145,8 @@ a{color:#e9c46a}
       <div class="field"><label for="n">Firma (opcional)</label><input id="n" type="text" maxlength="40" placeholder="Tu nombre"></div>
       <button class="go" id="go" type="submit">Enviar a la TV</button>
       <button class="ghost" id="clr" type="button">Quitar el mensaje de la TV</button>
+      <div class="field" style="margin-top:24px"><label for="ytu">Música de la TV (enlace de YouTube)</label><input id="ytu" type="text" placeholder="https://youtu.be/..."></div>
+      <button class="ghost" id="ytgo" type="button">Poner esta música en la TV</button>
       <div id="status"></div>
     </form>
     <p class="small">Sin anuncios ni cuentas. Los mensajes viajan por ntfy.sh y solo los ve la TV que tiene tu código.</p>
@@ -188,7 +196,7 @@ var XMAS=[
  [93450,"Escena de invierno","Francisco de Goya","c. 1786"],
  [27163,"Cataratas del Niágara en invierno","Jasper Francis Cropsey","1868"]
 ];
-var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],fit:[["fill","Pantalla completa"],["frame","Obra entera"]],music:[["on","Sí"],["off","No"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
+var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],fit:[["fill","Pantalla completa"],["frame","Obra entera"]],music:[["yt","Tu canción (YouTube)"],["box","Caja de música"],["off","No"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
 var QUICK=["La cena está lista","¡Feliz Navidad!","Ya voy para casa","Te quiero","¡Buenos días!"];
 var DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 var MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -203,7 +211,7 @@ function hasCls(el,c){return (" "+el.className+" ").indexOf(" "+c+" ")>-1}
 function src(id){return "art/"+id+".jpg"}
 function topic(code){return "pantalla-amb-"+String(code).toLowerCase()+"-v1"}
 
-var cfg={music:get("music","on"),fit:get("fit","fill"),every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
+var cfg={yt:get("yt","oMJ1gJvWfEg"),music:(function(m){return m==="on"?"yt":m})(get("music","yt")),fit:get("fit","fill"),every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
 function isXmas(){return cfg.xmas==="on"||(cfg.xmas==="auto"&&new Date().getMonth()===11)}
 
 /* pairing code */
@@ -309,8 +317,13 @@ function bell(f,t,len,vol){var parts=[[1,1],[2,.35],[3,.12],[4.2,.06]];for(var i
 function playSong(){clearTimeout(musicT);if(!playing||!ac)return;var sg=SONGS[songI%SONGS.length],tok=sg.s.split(" "),b=60/sg.bpm,t=ac.currentTime+.3;
   for(var i=0;i+1<tok.length;i+=2){var d=+tok[i+1]*b;bell(freq(tok[i]),t,d,.9);t+=d}
   songI++;musicT=setTimeout(playSong,(t-ac.currentTime+5)*1000)}
-function music(){var want=cfg.music==="on"&&isXmas()&&hasCls($("#start"),"gone");if(want&&!playing){if(!audio())return;playing=true;playSong()}
-  else if(!want&&playing){playing=false;clearTimeout(musicT);if(ac&&ac.suspend)ac.suspend().then(function(){ac.resume()})}}
+var ytCur="";
+function ytSet(id){var box=$("#yt");if(id===ytCur)return;ytCur=id;box.innerHTML=id?'<iframe allow="autoplay; encrypted-media" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&loop=1&playlist='+id+'&controls=0&modestbranding=1&rel=0&playsinline=1"></iframe>':"";cls(box,"on",!!id)}
+function music(){var started=hasCls($("#start"),"gone"),box=cfg.music==="box"&&isXmas()&&started;
+  ytSet(cfg.music==="yt"&&started&&cfg.yt?cfg.yt:"");
+  if(box&&!playing){if(!audio())return;playing=true;playSong()}
+  else if(!box&&playing){playing=false;clearTimeout(musicT)}}
+function ytId(u){var m=/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/.exec(u||"");return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(u)?u:"")}
 function chime(){if(!audio())return;var t=ac.currentTime+.05;bell(freq("E6"),t,.5,.8);bell(freq("G6"),t+.18,.5,.8);bell(freq("C7"),t+.36,1,.9)}
 
 /* messages */
@@ -323,6 +336,7 @@ function display(text,from){chime();
 function clearMsg(){clearTimeout(msgT);clearTimeout(noteT);cls($("#msg"),"show",false);cls($("#note"),"show",false)}
 function handle(m,live){if(!m||m.event!=="message"||m.id===lastId)return;lastId=m.id;put("lastMsg",m.id);
   if(m.message==="__borrar__"){clearMsg();return}
+  if(m.message.indexOf("__yt__ ")===0){if(live){var y=ytId(m.message.slice(7));if(y){cfg.yt=y;put("yt",y);cfg.music="yt";put("music","yt");renderSet();ytCur="";music()}}return}
   if(live||(Date.now()/1000-m.time)<3*3600)display(m.message,m.title||"")}
 function xhr(url,cb){try{var r=new XMLHttpRequest();r.open("GET",url,true);r.onreadystatechange=function(){if(r.readyState===4)cb(r.status===200?r.responseText:null)};r.send()}catch(e){cb(null)}}
 var since="3h",es=null,first=true;
@@ -353,6 +367,7 @@ function setupSender(){
   $("#f").addEventListener("submit",function(e){e.preventDefault();var t=$("#t").value.replace(/^\s+|\s+$/g,"");if(!t){$("#status").textContent="Escribe un mensaje.";return}
     var n=$("#n").value.replace(/^\s+|\s+$/g,"");put("firma",n);pub(t,n,"Enviado. Ya está en la TV.");$("#t").value="";pv()});
   $("#clr").onclick=function(){pub("__borrar__","","Mensaje quitado de la TV.")};
+  $("#ytgo").onclick=function(){var y=ytId($("#ytu").value.replace(/\s/g,""));if(!y){$("#status").textContent="Pega un enlace de YouTube válido.";return}pub("__yt__ "+y,"","Música cambiada en la TV.")};
 }
 })();
 </script>
