@@ -318,9 +318,20 @@ function playSong(){clearTimeout(musicT);if(!playing||!ac)return;var sg=SONGS[so
   for(var i=0;i+1<tok.length;i+=2){var d=+tok[i+1]*b;bell(freq(tok[i]),t,d,.9);t+=d}
   songI++;musicT=setTimeout(playSong,(t-ac.currentTime+5)*1000)}
 var ytCur="";
-function ytSet(id){var box=$("#yt");if(id===ytCur)return;ytCur=id;box.innerHTML=id?'<iframe allow="autoplay; encrypted-media" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&loop=1&playlist='+id+'&controls=0&modestbranding=1&rel=0&playsinline=1"></iframe>':"";cls(box,"on",!!id)}
-function music(){var started=hasCls($("#start"),"gone"),box=cfg.music==="box"&&isXmas()&&started;
-  ytSet(cfg.music==="yt"&&started&&cfg.yt?cfg.yt:"");
+var ytPlayer=null,ytApi=false,ytFail="";
+function ytSet(id){var box=$("#yt");if(id===ytCur)return;ytCur=id;
+  if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}
+  box.innerHTML=id?'<div id="ytp"></div>':"";cls(box,"on",!!id);if(!id)return;
+  if(window.YT&&YT.Player){ytMake(id);return}
+  window.onYouTubeIframeAPIReady=function(){if(ytCur)ytMake(ytCur)};
+  if(!ytApi){ytApi=true;var sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=function(){ytBroken(id)};document.body.appendChild(sc)}
+  setTimeout(function(){if(ytCur===id&&!(window.YT&&YT.Player))ytBroken(id)},15000)}
+function ytMake(id){ytPlayer=new YT.Player("ytp",{width:"256",height:"144",videoId:id,host:"https://www.youtube-nocookie.com",
+  playerVars:{autoplay:1,loop:1,playlist:id,controls:0,modestbranding:1,rel:0,playsinline:1},
+  events:{onReady:function(e){try{e.target.setVolume(70);e.target.playVideo()}catch(x){}},onError:function(){ytBroken(id)}}})}
+function ytBroken(id){if(ytCur!==id)return;ytFail=id;ytSet("");if(!playing&&isXmas()&&audio()){playing=true;playSong()}}
+function music(){var started=hasCls($("#start"),"gone"),box=(cfg.music==="box"||(cfg.music==="yt"&&cfg.yt===ytFail))&&isXmas()&&started;
+  ytSet(cfg.music==="yt"&&started&&cfg.yt&&cfg.yt!==ytFail?cfg.yt:"");
   if(box&&!playing){if(!audio())return;playing=true;playSong()}
   else if(!box&&playing){playing=false;clearTimeout(musicT)}}
 function ytId(u){var m=/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/.exec(u||"");return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(u)?u:"")}
