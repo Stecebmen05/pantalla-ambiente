@@ -18,6 +18,7 @@ button,input,textarea{font:inherit;color:inherit}
 .layer.on{opacity:1}
 .back{position:absolute;top:-6%;left:-6%;right:-6%;bottom:-6%;background-size:cover;background-position:center;-webkit-filter:blur(36px) brightness(.4);filter:blur(36px) brightness(.4)}
 .layer img{position:absolute;top:4%;left:4%;width:92%;height:92%;object-fit:contain}
+.fill .layer img{top:0;left:0;width:100%;height:100%;object-fit:cover}
 .layer.on img{-webkit-animation:drift 90s ease-in-out infinite alternate;animation:drift 90s ease-in-out infinite alternate}
 @-webkit-keyframes drift{from{-webkit-transform:scale(1)}to{-webkit-transform:scale(1.045)}}
 @keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
@@ -117,6 +118,7 @@ a{color:#e9c46a}
   <div id="set">
     <h3 class="serif">Ajustes</h3>
     <div class="row"><label>Cambiar de obra cada</label><div class="seg" data-k="every"></div></div>
+    <div class="row"><label>Encuadre</label><div class="seg" data-k="fit"></div></div>
     <div class="row"><label>Temporada navideña</label><div class="seg" data-k="xmas"></div></div>
     <div class="row"><label>Ficha de la obra</label><div class="seg" data-k="label"></div></div>
     <div class="row"><label>Mensaje grande durante</label><div class="seg" data-k="hold"></div></div>
@@ -185,7 +187,7 @@ var XMAS=[
  [93450,"Escena de invierno","Francisco de Goya","c. 1786"],
  [27163,"Cataratas del Niágara en invierno","Jasper Francis Cropsey","1868"]
 ];
-var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
+var OPTS={every:[[60,"1 min"],[180,"3 min"],[600,"10 min"],[1800,"30 min"]],fit:[["fill","Pantalla completa"],["frame","Obra entera"]],xmas:[["auto","Auto (diciembre)"],["on","Siempre"],["off","Nunca"]],label:[["on","Visible"],["off","Oculta"]],hold:[[30,"30 s"],[120,"2 min"],[600,"10 min"]]};
 var QUICK=["La cena está lista","¡Feliz Navidad!","Ya voy para casa","Te quiero","¡Buenos días!"];
 var DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 var MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -200,7 +202,7 @@ function hasCls(el,c){return (" "+el.className+" ").indexOf(" "+c+" ")>-1}
 function src(id){return "art/"+id+".jpg"}
 function topic(code){return "pantalla-amb-"+String(code).toLowerCase()+"-v1"}
 
-var cfg={every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
+var cfg={fit:get("fit","fill"),every:get("every",180),xmas:get("xmas","auto"),label:get("label","on"),hold:get("hold",120)};
 function isXmas(){return cfg.xmas==="on"||(cfg.xmas==="auto"&&new Date().getMonth()===11)}
 
 /* pairing code */
@@ -283,8 +285,8 @@ function renderSet(){var segs=$$(".seg");for(var s=0;s<segs.length;s++){var k=se
   for(var o=0;o<OPTS[k].length;o++){var v=OPTS[k][o][0];h+='<button type="button" data-v="'+v+'" class="'+(String(cfg[k])===String(v)?"sel":"")+'">'+OPTS[k][o][1]+'</button>'}segs[s].innerHTML=h}}
 $("#set").addEventListener("click",function(e){var b=e.target;if(b.tagName!=="BUTTON")return;var k=b.parentNode.getAttribute("data-k"),v=b.getAttribute("data-v");
   if(k==="every"||k==="hold")v=+v;cfg[k]=v;put(k,v);renderSet();var nb=$('.seg[data-k="'+k+'"] button[data-v="'+v+'"]');if(nb)nb.focus();
-  if(k==="xmas"){build();show(1)}if(k==="every")show(0);if(k==="label")applyLabel()});
-function applyLabel(){cls($("#label"),"hide",cfg.label==="off")}
+  if(k==="xmas"){build();show(1)}if(k==="every")show(0);if(k==="label"||k==="fit")applyLabel()});
+function applyLabel(){cls($("#label"),"hide",cfg.label==="off");cls(document.body,"fill",cfg.fit==="fill")}
 
 /* messages */
 var msgT=0,noteT=0,lastId=get("lastMsg","");
